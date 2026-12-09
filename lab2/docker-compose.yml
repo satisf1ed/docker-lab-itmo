@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:14
+    container_name: lab2-postgres
+    env_file: .env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - lab2-net
+
+  db-init:
+    image: postgres:14
+    container_name: lab2-db-init
+    env_file: .env
+    volumes:
+      - ./init-db.sh:/init-db.sh:ro
+    entrypoint: ["sh", "/init-db.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      - lab2-net
+
+  jupyterhub:
+    build: .
+    image: lab2-jupyterhub:latest
+    container_name: lab2-jupyterhub
+    env_file: .env
+    volumes:
+      - ./jupyterhub_config.py:/srv/jupyterhub/jupyterhub_config.py:ro
+    entrypoint: ["jupyterhub", "--log-level=INFO", "-f", "/srv/jupyterhub/jupyterhub_config.py"]
+    ports:
+      - "${HUB_PORT}:8000"
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/hub/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - lab2-net
+
+volumes:
+  pgdata:
+
+networks:
+  lab2-net:
+    name: lab2-net

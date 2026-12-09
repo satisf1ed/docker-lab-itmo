@@ -1,0 +1,11 @@
+FROM jupyterhub/jupyterhub:latest
+
+COPY . /srv/jupyterhub
+
+RUN apt-get update
+RUN apt-get install -y python3-dev git vim nano
+RUN pip install psycopg2-binary
+
+WORKDIR /srv/jupyterhub
+
+ENTRYPOINT jupyterhub -f /srv/jupyterhub/jupyterhub_config.py
