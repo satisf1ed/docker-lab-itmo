@@ -39,9 +39,9 @@ spec:
           image: postgres:16-bookworm
           envFrom:
             - configMapRef:
-                name: lab4-config
+                name: jupyterhub-config
             - secretRef:
-                name: postgres-auth
+                name: jupyterhub-auth
           command: [sh, -eu, -c]
           args:
             - |
@@ -70,15 +70,9 @@ spec:
           imagePullPolicy: Never
           envFrom:
             - configMapRef:
-                name: lab4-config
+                name: jupyterhub-config
             - secretRef:
-                name: postgres-auth
-          env:
-            - name: LAB_USER_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: jupyterhub-auth
-                  key: password
+                name: jupyterhub-auth
           ports:
             - name: http
               containerPort: 8000

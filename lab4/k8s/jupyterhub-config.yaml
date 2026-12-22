@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: lab4-config
+  name: jupyterhub-config
   labels:
     app.kubernetes.io/part-of: lab4
 data:

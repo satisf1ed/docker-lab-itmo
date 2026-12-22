@@ -8,7 +8,7 @@
 | Собственный образ | Собираем `lab4-jupyterhub:1.0` из [Dockerfile](image/Dockerfile) и загружаем его в кластер |
 | Init-контейнер | `db-init` в Deployment `jupyterhub` проверяет PostgreSQL и создаёт базу |
 | Том | PVC `postgres-data` смонтирован в `/var/lib/postgresql/data` |
-| ConfigMap и Secret | [ConfigMap](k8s/configmap.yaml) задаёт адрес и имена баз. [Скрипт запуска](deploy.ps1) создаёт Secret с паролями при первом запуске |
+| ConfigMap и Secret | PostgreSQL подключает [`postgres-config`](k8s/postgres-config.yaml) и `postgres-auth`. JupyterHub и его init-контейнер подключают [`jupyterhub-config`](k8s/jupyterhub-config.yaml) и `jupyterhub-auth`. Оба Deployment используют `envFrom` |
 | Service | Два `ClusterIP`. PostgreSQL доступен внутри кластера, а JupyterHub открываем через `kubectl port-forward` |
 | Пробы | PostgreSQL проверяет готовность через `pg_isready`. JupyterHub проверяет `/hub/health` пробами startup, readiness и liveness |
 | Метки | Помимо `app.kubernetes.io/name` для селекторов, у подов есть `app.kubernetes.io/part-of` и `app.kubernetes.io/component` |
@@ -32,7 +32,7 @@ Remove-Item -LiteralPath $archive
 .\deploy.ps1
 ```
 
-Для повторного применения манифестов достаточно снова выполнить `.\deploy.ps1` с тем же `KUBECONFIG`. Созданные Secret сохраняются. Если кластер остановлен, сначала запустите его командой `k3d cluster start lab4`.
+Для повторного применения манифестов достаточно снова выполнить `.\deploy.ps1` с тем же `KUBECONFIG`. При первом запуске скрипт создаёт два Secret. Он копирует параметры доступа к базе из `postgres-auth` в `jupyterhub-auth` и сохраняет действующие пароли при повторном запуске и обновлении старой конфигурации. Если кластер остановлен, сначала запустите его командой `k3d cluster start lab4`.
 
 Команды также работают на macOS и Linux в PowerShell 7 (`pwsh`). При сборке архив содержит только образ для архитектуры Docker. PostgreSQL кластер скачивает самостоятельно.
 
@@ -51,7 +51,7 @@ kubectl --context k3d-lab4 -n lab4 exec deployment/postgres -- psql -U postgres 
 Для проверки входа получите пароль пользователя `student`. Не включайте вывод этой команды в скриншоты.
 
 ```powershell
-$encodedPassword = kubectl --context k3d-lab4 -n lab4 get secret jupyterhub-auth -o 'jsonpath={.data.password}'
+$encodedPassword = kubectl --context k3d-lab4 -n lab4 get secret jupyterhub-auth -o 'jsonpath={.data.LAB_USER_PASSWORD}'
 [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encodedPassword))
 ```
 

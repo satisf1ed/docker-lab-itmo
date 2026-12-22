@@ -53,13 +53,9 @@ spec:
           ports:
             - name: postgres
               containerPort: 5432
-          env:
-            - name: POSTGRES_DB
-              valueFrom:
-                configMapKeyRef:
-                  name: lab4-config
-                  key: POSTGRES_DB
           envFrom:
+            - configMapRef:
+                name: postgres-config
             - secretRef:
                 name: postgres-auth
           readinessProbe:
